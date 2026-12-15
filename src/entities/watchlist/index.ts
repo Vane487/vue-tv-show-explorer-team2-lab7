@@ -4,6 +4,5 @@ export type {
     AddToWatchlistPayload,
     RateShowPayload,
     WatchlistItem,
-    WatchlistShowSnapshot,
     WatchlistStatus,
 } from './model/types'

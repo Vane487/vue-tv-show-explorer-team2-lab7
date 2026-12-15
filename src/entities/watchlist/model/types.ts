@@ -6,16 +6,8 @@ export const WATCHLIST_STATUS_LABELS: Record<WatchlistStatus, string> = {
     completed: 'Переглянуто',
 }
 
-export interface WatchlistShowSnapshot {
-    id: number
-    name: string
-    image: string | null
-    genres: string[]
-    premiered: string | null
-    rating: number | null
-}
-
-export interface WatchlistItem extends WatchlistShowSnapshot {
+export interface WatchlistItem {
+    showId: number
     status: WatchlistStatus
     userRating: number | null
     note: string
@@ -23,13 +15,13 @@ export interface WatchlistItem extends WatchlistShowSnapshot {
 }
 
 export interface AddToWatchlistPayload {
-    show: WatchlistShowSnapshot
+    showId: number
     status: WatchlistStatus
     note?: string
 }
 
 export interface RateShowPayload {
-    show: WatchlistShowSnapshot
+    showId: number
     userRating: number
     note?: string
 }

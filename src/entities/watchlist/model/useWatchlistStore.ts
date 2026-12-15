@@ -8,6 +8,13 @@ import type {
 } from './types'
 
 const WATCHLIST_STORAGE_KEY = 'tv-explorer:watchlist:v1'
+const MUTATION_DELAY_MS = 250
+
+function wait(ms: number): Promise<void> {
+    return new Promise((resolve) => {
+        setTimeout(resolve, ms)
+    })
+}
 
 function loadWatchlistFromStorage(): WatchlistItem[] {
     try {
@@ -19,7 +26,13 @@ function loadWatchlistFromStorage(): WatchlistItem[] {
         if (!Array.isArray(parsed)) {
             return []
         }
-        return parsed as WatchlistItem[]
+        return parsed.filter(
+            (item): item is WatchlistItem =>
+                typeof item === 'object' &&
+                item !== null &&
+                typeof (item as WatchlistItem).showId === 'number' &&
+                typeof (item as WatchlistItem).status === 'string',
+        )
     } catch {
         return []
     }
@@ -27,6 +40,7 @@ function loadWatchlistFromStorage(): WatchlistItem[] {
 
 export const useWatchlistStore = defineStore('watchlist', () => {
     const items = ref<WatchlistItem[]>(loadWatchlistFromStorage())
+    const pendingIds = ref<number[]>([])
 
     watch(
         items,
@@ -72,81 +86,109 @@ export const useWatchlistStore = defineStore('watchlist', () => {
     })
 
     function getItemById(showId: number): WatchlistItem | undefined {
-        return items.value.find((item) => item.id === showId)
+        return items.value.find((item) => item.showId === showId)
     }
 
     function isInWatchlist(showId: number): boolean {
-        return items.value.some((item) => item.id === showId)
+        return items.value.some((item) => item.showId === showId)
     }
 
-    function addOrUpdateWatchlist(payload: AddToWatchlistPayload): void {
-        const existing = getItemById(payload.show.id)
-        const now = new Date().toISOString()
+    function isPending(showId: number): boolean {
+        return pendingIds.value.includes(showId)
+    }
 
-        if (existing) {
-            existing.status = payload.status
-            if (payload.note !== undefined) {
-                existing.note = payload.note.trim()
-            }
-            existing.updatedAt = now
+    async function runWithPending(showId: number, action: () => void): Promise<void> {
+        if (isPending(showId)) {
             return
         }
+        pendingIds.value = [...pendingIds.value, showId]
+        try {
+            await wait(MUTATION_DELAY_MS)
+            action()
+        } finally {
+            pendingIds.value = pendingIds.value.filter((id) => id !== showId)
+        }
+    }
 
-        items.value.unshift({
-            ...payload.show,
-            status: payload.status,
-            userRating: null,
-            note: payload.note?.trim() ?? '',
-            updatedAt: now,
+    async function addOrUpdateWatchlist(payload: AddToWatchlistPayload): Promise<void> {
+        await runWithPending(payload.showId, () => {
+            const existing = getItemById(payload.showId)
+            const now = new Date().toISOString()
+
+            if (existing) {
+                existing.status = payload.status
+                if (payload.note !== undefined) {
+                    existing.note = payload.note.trim()
+                }
+                existing.updatedAt = now
+                return
+            }
+
+            items.value.unshift({
+                showId: payload.showId,
+                status: payload.status,
+                userRating: null,
+                note: payload.note?.trim() ?? '',
+                updatedAt: now,
+            })
         })
     }
 
-    function updateStatus(showId: number, status: WatchlistStatus): void {
-        const existing = getItemById(showId)
-        if (!existing) {
-            return
-        }
-        existing.status = status
-        existing.updatedAt = new Date().toISOString()
-    }
-
-    function rateShow(payload: RateShowPayload): void {
-        const existing = getItemById(payload.show.id)
-        const now = new Date().toISOString()
-
-        if (existing) {
-            existing.userRating = payload.userRating
-            if (payload.note !== undefined) {
-                existing.note = payload.note.trim()
+    async function updateStatus(showId: number, status: WatchlistStatus): Promise<void> {
+        await runWithPending(showId, () => {
+            const existing = getItemById(showId)
+            if (!existing) {
+                return
             }
-            existing.updatedAt = now
-            return
-        }
-
-        items.value.unshift({
-            ...payload.show,
-            status: 'completed',
-            userRating: payload.userRating,
-            note: payload.note?.trim() ?? '',
-            updatedAt: now,
+            existing.status = status
+            existing.updatedAt = new Date().toISOString()
         })
     }
 
-    function removeRating(showId: number): void {
-        const existing = getItemById(showId)
-        if (!existing) {
-            return
-        }
-        existing.userRating = null
-        existing.updatedAt = new Date().toISOString()
+    async function rateShow(payload: RateShowPayload): Promise<void> {
+        await runWithPending(payload.showId, () => {
+            const existing = getItemById(payload.showId)
+            const now = new Date().toISOString()
+
+            if (existing) {
+                existing.userRating = payload.userRating
+                if (payload.note !== undefined) {
+                    existing.note = payload.note.trim()
+                }
+                existing.updatedAt = now
+                return
+            }
+
+            items.value.unshift({
+                showId: payload.showId,
+                status: 'completed',
+                userRating: payload.userRating,
+                note: payload.note?.trim() ?? '',
+                updatedAt: now,
+            })
+        })
     }
 
-    function removeFromWatchlist(showId: number): void {
-        items.value = items.value.filter((item) => item.id !== showId)
+    async function removeRating(showId: number): Promise<void> {
+        await runWithPending(showId, () => {
+            const existing = getItemById(showId)
+            if (!existing) {
+                return
+            }
+            existing.userRating = null
+            existing.updatedAt = new Date().toISOString()
+        })
+    }
+
+    async function removeFromWatchlist(showId: number): Promise<void> {
+        await runWithPending(showId, () => {
+            items.value = items.value.filter((item) => item.showId !== showId)
+        })
     }
 
     return {
         items,
+        pendingIds,
         totalCount,
         plannedItems,
         watchingItems,
@@ -155,6 +197,7 @@ export const useWatchlistStore = defineStore('watchlist', () => {
         averageUserRating,
         getItemById,
         isInWatchlist,
+        isPending,
         addOrUpdateWatchlist,
         updateStatus,
         rateShow,
