@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
+import { useShowDetails } from '../../../entities/show'
 
 const route = useRoute()
 
@@ -9,36 +10,30 @@ const showId = computed(() => {
 
   return Number.isInteger(id) && id > 0 ? id : null
 })
+
+const {
+  show,
+  cast,
+  episodes,
+  isLoading,
+  error,
+  retry,
+} = useShowDetails(showId)
 </script>
 
 <template>
   <section class="show-details">
-    <RouterLink class="show-details__back" to="/">
+    <RouterLink
+      class="show-details__back"
+      to="/"
+    >
       ← На головну
     </RouterLink>
 
-    <div v-if="showId" class="show-details__content">
-      <p class="show-details__eyebrow">TV Show Explorer</p>
-
-      <h1 class="show-details__title">
-        Сторінка серіалу №{{ showId }}
-      </h1>
-
-      <p class="show-details__text">
-        Номер серіалу взято з адреси сторінки. Після додавання Repository
-        сюди будуть підключені дані TVmaze: назва, опис, актори та епізоди.
-      </p>
-
-      <div class="show-details__preview">
-        <span class="show-details__line show-details__line--title" />
-        <span class="show-details__line" />
-        <span class="show-details__line show-details__line--short" />
-      </div>
-    </div>
-
-    <div v-else class="show-details__content">
-      <p class="show-details__eyebrow">Помилка адреси</p>
-
+    <div
+      v-if="!showId"
+      class="show-details__state"
+    >
       <h1 class="show-details__title">
         Некоректний номер серіалу
       </h1>
@@ -47,12 +42,206 @@ const showId = computed(() => {
         Після <code>/shows/</code> в адресі має бути додатне ціле число.
       </p>
     </div>
+
+    <div
+      v-else-if="isLoading"
+      class="show-details__state"
+    >
+      <p class="show-details__eyebrow">
+        TV Show Explorer
+      </p>
+
+      <h1 class="show-details__title">
+        Завантажуємо деталі серіалу…
+      </h1>
+    </div>
+
+    <div
+      v-else-if="error"
+      class="show-details__state"
+    >
+      <p class="show-details__eyebrow">
+        Помилка завантаження
+      </p>
+
+      <h1 class="show-details__title">
+        Не вдалося отримати дані
+      </h1>
+
+      <p class="show-details__text">
+        {{ error }}
+      </p>
+
+      <button
+        class="show-details__retry"
+        type="button"
+        @click="retry"
+      >
+        Спробувати ще раз
+      </button>
+    </div>
+
+    <article
+      v-else-if="show"
+      class="show-details__card"
+    >
+      <img
+        v-if="show.imageLargeUrl || show.imageUrl"
+        :src="show.imageLargeUrl || show.imageUrl || ''"
+        :alt="`Постер серіалу ${show.name}`"
+        class="show-details__poster"
+      >
+
+      <div
+        v-else
+        class="show-details__poster-placeholder"
+      >
+        Постер відсутній
+      </div>
+
+      <div class="show-details__content">
+        <p class="show-details__eyebrow">
+          TVmaze
+        </p>
+
+        <h1 class="show-details__title">
+          {{ show.name }}
+        </h1>
+
+        <div
+          v-if="show.genres.length"
+          class="show-details__genres"
+        >
+          <span
+            v-for="genre in show.genres"
+            :key="genre"
+            class="show-details__genre"
+          >
+            {{ genre }}
+          </span>
+        </div>
+
+        <p class="show-details__text">
+          {{ show.summary || 'Опис для цього серіалу відсутній.' }}
+        </p>
+
+        <dl class="show-details__meta">
+          <div class="show-details__meta-item">
+            <dt>Рік прем’єри</dt>
+            <dd>{{ show.year ?? '-' }}</dd>
+          </div>
+
+          <div class="show-details__meta-item">
+            <dt>Рейтинг</dt>
+            <dd>{{ show.rating ?? '-' }}</dd>
+          </div>
+
+          <div class="show-details__meta-item">
+            <dt>Тривалість</dt>
+            <dd>{{ show.runtime ? `${show.runtime} хв` : '-' }}</dd>
+          </div>
+
+          <div class="show-details__meta-item">
+            <dt>Статус</dt>
+            <dd>{{ show.status ?? '-' }}</dd>
+          </div>
+        </dl>
+
+        <a
+          v-if="show.officialSite"
+          :href="show.officialSite"
+          class="show-details__link"
+          target="_blank"
+          rel="noreferrer"
+        >
+          Офіційний сайт →
+        </a>
+      </div>
+
+      <div class="show-details__related">
+        <section class="show-details__section">
+          <h2 class="show-details__section-title">
+            Актори
+          </h2>
+
+          <p
+            v-if="!cast.length"
+            class="show-details__empty"
+          >
+            Інформація про акторів відсутня.
+          </p>
+
+          <ul
+            v-else
+            class="show-details__cast"
+          >
+            <li
+              v-for="member in cast"
+              :key="member.personId"
+              class="show-details__cast-item"
+            >
+              <img
+                v-if="member.imageUrl"
+                :src="member.imageUrl"
+                :alt="member.personName"
+                class="show-details__cast-image"
+              >
+
+              <div
+                v-else
+                class="show-details__cast-placeholder"
+              >
+                {{ member.personName.slice(0, 1) }}
+              </div>
+
+              <div>
+                <strong>{{ member.personName }}</strong>
+                <span>{{ member.characterName }}</span>
+              </div>
+            </li>
+          </ul>
+        </section>
+
+        <section class="show-details__section">
+          <h2 class="show-details__section-title">
+            Епізоди
+          </h2>
+
+          <p
+            v-if="!episodes.length"
+            class="show-details__empty"
+          >
+            Інформація про епізоди відсутня.
+          </p>
+
+          <ol
+            v-else
+            class="show-details__episodes"
+          >
+            <li
+              v-for="episode in episodes.slice(0, 12)"
+              :key="episode.id"
+              class="show-details__episode"
+            >
+              <strong>
+                S{{ episode.season }} · E{{ episode.number ?? '-' }} -
+                {{ episode.name }}
+              </strong>
+
+              <span>
+                {{ episode.airdate ?? 'Дата виходу невідома' }}
+              </span>
+            </li>
+          </ol>
+        </section>
+      </div>
+    </article>
   </section>
 </template>
 
 <style scoped lang="scss">
 .show-details {
-  width: min(100%, 960px);
+  width: min(100%, 1120px);
 }
 
 .show-details__back {
@@ -67,12 +256,42 @@ const showId = computed(() => {
   text-decoration: underline;
 }
 
-.show-details__content {
-  padding: clamp(28px, 6vw, 64px);
+.show-details__state,
+.show-details__card {
   border: 1px solid #dce3f0;
   border-radius: 24px;
   background: #fff;
   box-shadow: 0 18px 48px rgb(23 32 51 / 8%);
+}
+
+.show-details__state {
+  padding: clamp(28px, 6vw, 64px);
+}
+
+.show-details__card {
+  display: grid;
+  grid-template-columns: minmax(220px, 320px) 1fr;
+  overflow: hidden;
+}
+
+.show-details__poster {
+  width: 100%;
+  min-height: 100%;
+  object-fit: cover;
+  background: #e8e5f7;
+}
+
+.show-details__poster-placeholder {
+  display: grid;
+  min-height: 420px;
+  place-items: center;
+  padding: 24px;
+  color: #536076;
+  background: #f4f1ff;
+}
+
+.show-details__content {
+  padding: clamp(28px, 5vw, 56px);
 }
 
 .show-details__eyebrow {
@@ -87,41 +306,159 @@ const showId = computed(() => {
 .show-details__title {
   margin: 0;
   color: #202942;
-  font-size: clamp(2rem, 6vw, 3.5rem);
+  font-size: clamp(2rem, 5vw, 3.5rem);
+}
+
+.show-details__genres {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 20px;
+}
+
+.show-details__genre {
+  padding: 6px 10px;
+  border-radius: 999px;
+  color: #4d3ca7;
+  font-size: 0.85rem;
+  font-weight: 700;
+  background: #eeeaff;
 }
 
 .show-details__text {
-  max-width: 650px;
-  margin: 20px 0 0;
+  margin: 24px 0 0;
   color: #536076;
-  font-size: 1.05rem;
-  line-height: 1.6;
+  line-height: 1.65;
 }
 
-.show-details__preview {
+.show-details__meta {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 28px 0 0;
+}
+
+.show-details__meta-item {
+  padding: 14px;
+  border-radius: 12px;
+  background: #f7f8fc;
+}
+
+.show-details__meta-item dt {
+  color: #69758b;
+  font-size: 0.8rem;
+}
+
+.show-details__meta-item dd {
+  margin: 5px 0 0;
+  color: #202942;
+  font-weight: 700;
+}
+
+.show-details__retry,
+.show-details__link {
+  display: inline-flex;
+  margin-top: 24px;
+  padding: 11px 16px;
+  border: 0;
+  border-radius: 10px;
+  color: #fff;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  background: #5041aa;
+}
+
+.show-details__related {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  padding: 32px clamp(28px, 5vw, 56px);
+  border-top: 1px solid #e5e8f1;
+}
+
+.show-details__section-title {
+  margin: 0;
+  color: #202942;
+  font-size: 1.3rem;
+}
+
+.show-details__empty {
+  margin: 14px 0 0;
+  color: #69758b;
+}
+
+.show-details__cast,
+.show-details__episodes {
   display: grid;
   gap: 12px;
-  margin-top: 32px;
-  padding: 24px;
-  border-radius: 16px;
-  background: #f4f1ff;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
 }
 
-.show-details__line {
+.show-details__cast-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.show-details__cast-image,
+.show-details__cast-placeholder {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+}
+
+.show-details__cast-image {
+  object-fit: cover;
+}
+
+.show-details__cast-placeholder {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  color: #5041aa;
+  font-weight: 800;
+  background: #eeeaff;
+}
+
+.show-details__cast-item span,
+.show-details__episode span {
   display: block;
-  width: 100%;
-  height: 14px;
-  border-radius: 999px;
-  background: #d8d1fb;
+  margin-top: 4px;
+  color: #69758b;
+  font-size: 0.9rem;
 }
 
-.show-details__line--title {
-  width: 55%;
-  height: 22px;
-  background: #bdb0f7;
+.show-details__episode {
+  padding: 12px;
+  border-radius: 12px;
+  background: #f7f8fc;
 }
 
-.show-details__line--short {
-  width: 72%;
+@media (max-width: 700px) {
+  .show-details__card {
+    grid-template-columns: 1fr;
+  }
+
+  .show-details__poster {
+    max-height: 460px;
+  }
+
+  .show-details__poster-placeholder {
+    min-height: 240px;
+  }
+
+  .show-details__related {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 440px) {
+  .show-details__meta {
+    grid-template-columns: 1fr;
+  }
 }
 </style>
