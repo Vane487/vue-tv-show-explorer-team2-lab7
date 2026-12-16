@@ -1,14 +1,26 @@
 <script setup lang="ts">
 import { RouterLink } from 'vue-router'
+import { useWatchlistStore } from '../../../entities/watchlist'
+
+const watchlistStore = useWatchlistStore()
 </script>
 
 <template>
   <header class="app-header">
     <RouterLink
-      class="app-header__brand"
-      to="/"
+        class="app-header__brand"
+        to="/"
     >TV Show Explorer</RouterLink>
-    <span class="app-header__caption">Team 2 · Лабораторна №7</span>
+
+    <nav class="app-header__nav">
+      <RouterLink
+          class="app-header__link"
+          to="/watchlist"
+      >
+        Watchlist ({{ watchlistStore.totalCount }})
+      </RouterLink>
+      <span class="app-header__caption">Team 2 · Лабораторна №7</span>
+    </nav>
   </header>
 </template>
 
@@ -31,6 +43,26 @@ import { RouterLink } from 'vue-router'
   text-decoration: none;
 }
 
+.app-header__nav {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.app-header__link {
+  padding: 6px 12px;
+  border-radius: 999px;
+  color: #fff;
+  background: rgb(255 255 255 / 14%);
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.app-header__link.router-link-active {
+  background: rgb(255 255 255 / 28%);
+}
+
 .app-header__caption {
   color: #ded8ff;
   font-size: 0.9rem;
@@ -39,9 +71,16 @@ import { RouterLink } from 'vue-router'
 @media (max-width: 520px) {
   .app-header {
     min-height: 88px;
+    padding-top: 12px;
+    padding-bottom: 12px;
     align-items: flex-start;
     flex-direction: column;
     justify-content: center;
+  }
+
+  .app-header__nav {
+    width: 100%;
+    justify-content: space-between;
   }
 }
 </style>

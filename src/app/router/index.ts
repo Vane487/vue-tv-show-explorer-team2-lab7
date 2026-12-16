@@ -16,6 +16,11 @@ export const router = createRouter({
       component: () => import('../../pages/show-details'),
     },
     {
+      path: '/watchlist',
+      name: 'watchlist',
+      component: () => import('../../pages/watchlist'),
+    },
+    {
       path: '/:pathMatch(.*)*',
       name: 'not-found',
       component: NotFoundPage,
