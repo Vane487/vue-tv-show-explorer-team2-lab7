@@ -128,22 +128,22 @@ const {
         <dl class="show-details__meta">
           <div class="show-details__meta-item">
             <dt>Рік прем’єри</dt>
-            <dd>{{ show.year ?? '—' }}</dd>
+            <dd>{{ show.year ?? '-' }}</dd>
           </div>
 
           <div class="show-details__meta-item">
             <dt>Рейтинг</dt>
-            <dd>{{ show.rating ?? '—' }}</dd>
+            <dd>{{ show.rating ?? '-' }}</dd>
           </div>
 
           <div class="show-details__meta-item">
             <dt>Тривалість</dt>
-            <dd>{{ show.runtime ? `${show.runtime} хв` : '—' }}</dd>
+            <dd>{{ show.runtime ? `${show.runtime} хв` : '-' }}</dd>
           </div>
 
           <div class="show-details__meta-item">
             <dt>Статус</dt>
-            <dd>{{ show.status ?? '—' }}</dd>
+            <dd>{{ show.status ?? '-' }}</dd>
           </div>
         </dl>
 
@@ -224,7 +224,7 @@ const {
               class="show-details__episode"
             >
               <strong>
-                S{{ episode.season }} · E{{ episode.number ?? '—' }} —
+                S{{ episode.season }} · E{{ episode.number ?? '-' }} -
                 {{ episode.name }}
               </strong>
 
