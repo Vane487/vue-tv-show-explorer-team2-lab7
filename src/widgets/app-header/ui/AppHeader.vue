@@ -8,14 +8,14 @@ const watchlistStore = useWatchlistStore()
 <template>
   <header class="app-header">
     <RouterLink
-        class="app-header__brand"
-        to="/"
+      class="app-header__brand"
+      to="/"
     >TV Show Explorer</RouterLink>
 
     <nav class="app-header__nav">
       <RouterLink
-          class="app-header__link"
-          to="/watchlist"
+        class="app-header__link"
+        to="/watchlist"
       >
         Watchlist ({{ watchlistStore.totalCount }})
       </RouterLink>
