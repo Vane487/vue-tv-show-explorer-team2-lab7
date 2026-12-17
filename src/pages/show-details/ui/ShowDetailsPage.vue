@@ -439,20 +439,38 @@ const {
 }
 
 @media (max-width: 700px) {
+  .show-details__back {
+    margin-bottom: 16px;
+  }
+
+  .show-details__state,
+  .show-details__card {
+    border-radius: 18px;
+  }
+
   .show-details__card {
     grid-template-columns: 1fr;
   }
 
   .show-details__poster {
-    max-height: 460px;
+    height: 320px;
+    min-height: 0;
+    max-height: none;
+    object-position: center;
   }
 
   .show-details__poster-placeholder {
-    min-height: 240px;
+    min-height: 260px;
+  }
+
+  .show-details__content {
+    padding: 24px 20px;
   }
 
   .show-details__related {
     grid-template-columns: 1fr;
+    gap: 28px;
+    padding: 28px 20px;
   }
 }
 
