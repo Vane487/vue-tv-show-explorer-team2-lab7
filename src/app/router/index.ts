@@ -11,6 +11,11 @@ export const router = createRouter({
       component: ProjectStartPage,
     },
     {
+      path: '/shows',
+      name: 'catalog',
+      component: () => import('../../pages/catalog'),
+    },
+    {
       path: '/shows/:id',
       name: 'show-details',
       component: () => import('../../pages/show-details'),
