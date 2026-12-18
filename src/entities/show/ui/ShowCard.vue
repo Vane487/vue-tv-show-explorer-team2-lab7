@@ -15,6 +15,7 @@ const props = withDefaults(
 
 const emit = defineEmits<{
   intent: [showId: number]
+  intentEnd: [showId: number]
 }>()
 
 const meta = computed(() =>
@@ -33,6 +34,8 @@ const ratingLabel = computed(() =>
     class="show-card"
     @mouseenter="emit('intent', show.id)"
     @focusin="emit('intent', show.id)"
+    @mouseleave="emit('intentEnd', show.id)"
+    @focusout="emit('intentEnd', show.id)"
   >
     <RouterLink
       class="show-card__link"

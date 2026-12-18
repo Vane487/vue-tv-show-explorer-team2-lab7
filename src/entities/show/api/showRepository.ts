@@ -104,6 +104,13 @@ export const showRepository = {
 
     return dtos.map(mapEpisode)
   },
+
+  async prefetchShowDetails(id: number): Promise<void> {
+    await Promise.allSettled([
+      cachedGet<ShowDto>(`/shows/${id}`),
+      cachedGet<CastDto[]>(`/shows/${id}/cast`),
+    ])
+  },
 }
 
 export type ShowRepository = typeof showRepository
