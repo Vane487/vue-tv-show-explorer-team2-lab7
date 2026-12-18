@@ -2,21 +2,65 @@
 import Message from 'primevue/message'
 import Skeleton from 'primevue/skeleton'
 import { computed, watch } from 'vue'
-import { ShowCard, useShows } from '../../../entities/show'
+import { ShowCard, filterShowsByGenre, sortShows, useShows } from '../../../entities/show'
+import { GenreFilter, ShowSortSelect } from '../../../features/filter-shows'
+import { ShowSearch } from '../../../features/search-shows'
 import { AppButton } from '../../../shared/ui/AppButton'
 import { AppPagination } from '../../../shared/ui/AppPagination'
 import { useShowFilters } from '../model/useShowFilters'
 
 const SKELETON_COUNT = 12
 
-const { page, setPage } = useShowFilters()
+const {
+  search,
+  genre,
+  sort,
+  page,
+  hasActiveFilters,
+  setSearch,
+  setGenre,
+  setSort,
+  setPage,
+  reset,
+} = useShowFilters()
 
-const { shows, hasNextPage, status, errorMessage, isLoading, retry } = useShows(() => ({
-  search: '',
-  page: page.value,
-}))
+const { shows, hasNextPage, status, errorMessage, isLoading, isSearchMode, retry } = useShows(
+  () => ({ search: search.value, page: page.value }),
+)
 
-const isEmpty = computed(() => status.value === 'success' && shows.value.length === 0)
+const visibleShows = computed(() =>
+  sortShows(filterShowsByGenre(shows.value, genre.value), sort.value),
+)
+
+const isEmpty = computed(() => status.value === 'success' && visibleShows.value.length === 0)
+
+const summary = computed(() => {
+  const count = visibleShows.value.length
+
+  if (isSearchMode.value) {
+    return `За запитом «${search.value}» знайдено: ${count}`
+  }
+
+  return genre.value
+    ? `Жанр ${genre.value}: ${count} на цій сторінці`
+    : `Серіалів на сторінці: ${count}`
+})
+
+const emptyText = computed(() => {
+  if (isSearchMode.value && genre.value) {
+    return `Серед результатів пошуку немає серіалів жанру ${genre.value}.`
+  }
+
+  if (isSearchMode.value) {
+    return 'Спробуйте змінити запит або перевірити написання назви.'
+  }
+
+  if (genre.value) {
+    return `На цій сторінці каталогу немає серіалів жанру ${genre.value}. Спробуйте наступну сторінку.`
+  }
+
+  return 'На цій сторінці каталогу немає серіалів.'
+})
 
 watch(page, () => globalThis.scrollTo({ top: 0, behavior: 'smooth' }))
 </script>
@@ -34,12 +78,35 @@ watch(page, () => globalThis.scrollTo({ top: 0, behavior: 'smooth' }))
         Каталог серіалів
       </h1>
       <p
-        v-if="status === 'success' && shows.length"
+        v-if="status === 'success'"
         class="show-catalog__summary"
+        aria-live="polite"
       >
-        Показано {{ shows.length }} серіалів
+        {{ summary }}
       </p>
     </header>
+
+    <div class="show-catalog__toolbar">
+      <ShowSearch
+        class="show-catalog__search"
+        :model-value="search"
+        @update:model-value="setSearch"
+      />
+      <GenreFilter
+        :model-value="genre"
+        @update:model-value="setGenre"
+      />
+      <ShowSortSelect
+        :model-value="sort"
+        @update:model-value="setSort"
+      />
+      <AppButton
+        v-if="hasActiveFilters"
+        class="show-catalog__reset"
+        label="Скинути"
+        @click="reset"
+      />
+    </div>
 
     <div
       v-if="isLoading"
@@ -92,8 +159,13 @@ watch(page, () => globalThis.scrollTo({ top: 0, behavior: 'smooth' }))
         Серіалів не знайдено
       </p>
       <p class="show-catalog__empty-text">
-        На цій сторінці каталогу немає серіалів.
+        {{ emptyText }}
       </p>
+      <AppButton
+        v-if="hasActiveFilters"
+        label="Скинути фільтри"
+        @click="reset"
+      />
     </div>
 
     <ul
@@ -101,7 +173,7 @@ watch(page, () => globalThis.scrollTo({ top: 0, behavior: 'smooth' }))
       class="show-catalog__grid"
     >
       <li
-        v-for="show in shows"
+        v-for="show in visibleShows"
         :key="show.id"
       >
         <ShowCard
@@ -112,7 +184,7 @@ watch(page, () => globalThis.scrollTo({ top: 0, behavior: 'smooth' }))
     </ul>
 
     <AppPagination
-      v-if="status !== 'error'"
+      v-if="!isSearchMode && status !== 'error'"
       class="show-catalog__pagination"
       :page="page"
       :has-next="hasNextPage"
@@ -145,6 +217,17 @@ watch(page, () => globalThis.scrollTo({ top: 0, behavior: 'smooth' }))
 .show-catalog__summary {
   margin: 0;
   color: #66728a;
+}
+
+.show-catalog__toolbar {
+  display: grid;
+  grid-template-columns: minmax(220px, 2fr) minmax(160px, 1fr) minmax(190px, 1fr) auto;
+  align-items: end;
+  gap: 16px;
+  padding: 20px;
+  border: 1px solid #dce3f0;
+  border-radius: 20px;
+  background: #fff;
 }
 
 .show-catalog__grid {
@@ -194,6 +277,7 @@ watch(page, () => globalThis.scrollTo({ top: 0, behavior: 'smooth' }))
 }
 
 .show-catalog__empty-text {
+  max-width: 480px;
   margin: 0;
   color: #66728a;
 }
@@ -202,7 +286,22 @@ watch(page, () => globalThis.scrollTo({ top: 0, behavior: 'smooth' }))
   margin-top: 8px;
 }
 
+@media (max-width: 900px) {
+  .show-catalog__toolbar {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .show-catalog__search {
+    grid-column: 1 / -1;
+  }
+}
+
 @media (max-width: 480px) {
+  .show-catalog__toolbar {
+    grid-template-columns: 1fr;
+    padding: 16px;
+  }
+
   .show-catalog__grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
