@@ -1,14 +1,12 @@
 import { createRouter, createWebHashHistory } from 'vue-router'
 import { NotFoundPage } from '../../pages/not-found'
-import { ProjectStartPage } from '../../pages/project-start'
 
 export const router = createRouter({
   history: createWebHashHistory(import.meta.env.BASE_URL),
   routes: [
     {
       path: '/',
-      name: 'project-start',
-      component: ProjectStartPage,
+      redirect: { name: 'catalog' },
     },
     {
       path: '/shows',

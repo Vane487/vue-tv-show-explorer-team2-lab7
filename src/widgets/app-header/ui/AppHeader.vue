@@ -15,6 +15,12 @@ const watchlistStore = useWatchlistStore()
     <nav class="app-header__nav">
       <RouterLink
         class="app-header__link"
+        to="/shows"
+      >
+        Каталог
+      </RouterLink>
+      <RouterLink
+        class="app-header__link"
         to="/watchlist"
       >
         Watchlist ({{ watchlistStore.totalCount }})
@@ -86,7 +92,16 @@ const watchlistStore = useWatchlistStore()
 
   .app-header__nav {
     width: 100%;
-    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .app-header__link {
+    white-space: nowrap;
+  }
+
+  .app-header__caption {
+    width: 100%;
   }
 }
 </style>
