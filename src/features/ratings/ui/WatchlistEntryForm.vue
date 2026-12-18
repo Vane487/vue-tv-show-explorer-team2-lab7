@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { onBeforeUnmount, ref } from 'vue'
 import { useField, useForm } from 'vee-validate'
 import { toTypedSchema } from '@vee-validate/zod'
 import {
@@ -7,15 +7,41 @@ import {
   useWatchlistStore,
   type WatchlistStatus,
 } from '../../../entities/watchlist'
+import { getJson } from '../../../shared/api'
+import { TVMAZE_API_URL } from '../../../shared/config'
 import { AppButton } from '../../../shared/ui/AppButton'
 import {
   watchlistEntryFormSchema,
   type WatchlistEntryFormValues,
 } from '../model/schemas'
 
+interface SearchShowResult {
+  show: {
+    id: number
+    name: string
+    premiered: string | null
+    image: {
+      medium?: string
+    } | null
+  }
+}
+
+const QUICK_SHOWS = [
+  { id: 82, label: 'Game of Thrones' },
+  { id: 169, label: 'Breaking Bad' },
+  { id: 2993, label: 'Stranger Things' },
+  { id: 431, label: 'Friends' },
+]
+
+const STATUS_OPTIONS: WatchlistStatus[] = ['planned', 'watching', 'completed']
+
 const watchlistStore = useWatchlistStore()
 const successMessage = ref('')
-const statusOptions: WatchlistStatus[] = ['planned', 'watching', 'completed']
+const searchQuery = ref('')
+const searchResults = ref<SearchShowResult['show'][]>([])
+const isSearching = ref(false)
+const selectedShowName = ref('Game of Thrones')
+let searchTimer: ReturnType<typeof globalThis.setTimeout> | null = null
 
 const { handleSubmit, errors, resetForm, isSubmitting } = useForm<WatchlistEntryFormValues>({
   validationSchema: toTypedSchema(watchlistEntryFormSchema),
@@ -30,6 +56,46 @@ const { value: showId } = useField<number>('showId')
 const { value: status } = useField<WatchlistStatus>('status')
 const { value: note } = useField<string>('note')
 
+function handleSearchInput(): void {
+  if (searchTimer) globalThis.clearTimeout(searchTimer)
+  const query = searchQuery.value.trim()
+  if (query.length < 2) {
+    searchResults.value = []
+    return
+  }
+
+  searchTimer = globalThis.setTimeout(async () => {
+    isSearching.value = true
+    try {
+      const data = await getJson<SearchShowResult[]>(
+          `${TVMAZE_API_URL}/search/shows?q=${encodeURIComponent(query)}`,
+      )
+      searchResults.value = data.slice(0, 5).map((entry) => entry.show)
+    } catch {
+      searchResults.value = []
+    } finally {
+      isSearching.value = false
+    }
+  }, 300)
+}
+
+function selectShow(id: number, name: string): void {
+  showId.value = id
+  selectedShowName.value = name
+  searchQuery.value = ''
+  searchResults.value = []
+  successMessage.value = ''
+}
+
+function selectStatus(nextStatus: WatchlistStatus): void {
+  status.value = nextStatus
+  successMessage.value = ''
+}
+
+onBeforeUnmount(() => {
+  if (searchTimer) globalThis.clearTimeout(searchTimer)
+})
+
 const onSubmit = handleSubmit(async (values) => {
   successMessage.value = ''
   await watchlistStore.addOrUpdateWatchlist({
@@ -37,7 +103,8 @@ const onSubmit = handleSubmit(async (values) => {
     status: values.status,
     note: values.note,
   })
-  successMessage.value = `Серіал #${values.showId} оновлено (${WATCHLIST_STATUS_LABELS[values.status]}).`
+  const label = selectedShowName.value || `Серіал #${values.showId}`
+  successMessage.value = `«${label}» збережено (${WATCHLIST_STATUS_LABELS[values.status]}).`
   resetForm({
     values: {
       showId: values.showId,
@@ -59,53 +126,110 @@ const onSubmit = handleSubmit(async (values) => {
         Додати або оновити у Watchlist
       </h2>
       <p class="entry-form__desc">
-        Встановіть статус перегляду та додайте власну нотатку для серіалу.
+        Знайдіть серіал за назвою, оберіть статус перегляду та додайте нотатку.
       </p>
     </div>
 
-    <div class="entry-form__row">
-      <label class="entry-form__field">
-        <span class="entry-form__label">
-          ID серіалу (TVmaze)
-        </span>
-        <input
-          v-model="showId"
-          class="entry-form__input"
-          type="number"
-          min="1"
-          placeholder="Наприклад, 82"
+    <div class="entry-form__search">
+      <input
+        v-model="searchQuery"
+        class="entry-form__input"
+        type="search"
+        placeholder="Пошук за назвою (наприклад, Sherlock, Dark)..."
+        @input="handleSearchInput"
+      >
+      <p
+        v-if="isSearching"
+        class="entry-form__hint"
+      >
+        Шукаємо в TVmaze...
+      </p>
+      <ul
+        v-else-if="searchResults.length > 0"
+        class="entry-form__results"
+      >
+        <li
+          v-for="show in searchResults"
+          :key="show.id"
         >
-        <span
-          v-if="errors.showId"
-          class="entry-form__error"
-        >
-          {{ errors.showId }}
-        </span>
-      </label>
-
-      <label class="entry-form__field">
-        <span class="entry-form__label">
-          Статус перегляду
-        </span>
-        <select
-          v-model="status"
-          class="entry-form__select"
-        >
-          <option
-            v-for="option in statusOptions"
-            :key="option"
-            :value="option"
+          <button
+            type="button"
+            class="entry-form__result-btn"
+            @click="selectShow(show.id, show.name)"
           >
-            {{ WATCHLIST_STATUS_LABELS[option] }}
-          </option>
-        </select>
-        <span
-          v-if="errors.status"
-          class="entry-form__error"
+            <img
+              v-if="show.image?.medium"
+              :src="show.image.medium"
+              :alt="show.name"
+              class="entry-form__result-img"
+            >
+            <span
+              v-else
+              class="entry-form__result-placeholder"
+            >
+              TV
+            </span>
+            <span class="entry-form__result-text">
+              <strong>{{ show.name }}</strong>
+              <small>{{ show.premiered?.slice(0, 4) ?? '—' }} · #{{ show.id }}</small>
+            </span>
+          </button>
+        </li>
+      </ul>
+    </div>
+
+    <div class="entry-form__chips">
+      <button
+        v-for="show in QUICK_SHOWS"
+        :key="show.id"
+        type="button"
+        class="entry-form__chip"
+        :class="{ 'entry-form__chip--active': Number(showId) === show.id }"
+        @click="selectShow(show.id, show.label)"
+      >
+        {{ show.label }}
+      </button>
+    </div>
+
+    <div class="entry-form__selected">
+      <span>Вибрано:</span>
+      <strong>{{ selectedShowName || `Серіал #${showId}` }}</strong>
+      <small>#{{ showId }}</small>
+    </div>
+
+    <span
+      v-if="errors.showId"
+      class="entry-form__error"
+    >
+      {{ errors.showId }}
+    </span>
+
+    <div class="entry-form__field">
+      <span class="entry-form__label">
+        Статус перегляду
+      </span>
+      <div
+        class="entry-form__statuses"
+        role="group"
+        aria-label="Статус перегляду"
+      >
+        <button
+          v-for="option in STATUS_OPTIONS"
+          :key="option"
+          type="button"
+          class="entry-form__status-btn"
+          :class="{ 'entry-form__status-btn--active': status === option }"
+          @click="selectStatus(option)"
         >
-          {{ errors.status }}
-        </span>
-      </label>
+          {{ WATCHLIST_STATUS_LABELS[option] }}
+        </button>
+      </div>
+      <span
+        v-if="errors.status"
+        class="entry-form__error"
+      >
+        {{ errors.status }}
+      </span>
     </div>
 
     <label class="entry-form__field">
@@ -147,11 +271,14 @@ const onSubmit = handleSubmit(async (values) => {
 <style scoped lang="scss">
 .entry-form {
   display: grid;
-  gap: 16px;
-  padding: 20px;
-  border: 1px solid var(--border-subtle);
-  border-radius: 18px;
-  background: var(--bg-surface);
+  gap: 14px;
+  padding: 22px;
+  border: 1px solid rgb(56 189 248 / 26%);
+  border-radius: 20px;
+  background:
+      radial-gradient(circle at top right, rgb(56 189 248 / 12%), transparent 55%),
+      var(--bg-surface);
+  box-shadow: 0 12px 30px rgb(0 0 0 / 16%);
 }
 
 .entry-form__head {
@@ -161,7 +288,7 @@ const onSubmit = handleSubmit(async (values) => {
 
 .entry-form__title {
   margin: 0;
-  font-size: 1.2rem;
+  font-size: 1.25rem;
 }
 
 .entry-form__desc {
@@ -170,15 +297,135 @@ const onSubmit = handleSubmit(async (values) => {
   font-size: 0.9rem;
 }
 
-.entry-form__row {
+.entry-form__search {
+  position: relative;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  gap: 6px;
+}
+
+.entry-form__hint {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+}
+
+.entry-form__results {
+  position: absolute;
+  top: 48px;
+  left: 0;
+  right: 0;
+  z-index: 20;
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  border: 1px solid rgb(56 189 248 / 40%);
+  border-radius: 14px;
+  background: var(--bg-surface);
+  box-shadow: 0 16px 36px rgb(0 0 0 / 36%);
+}
+
+.entry-form__result-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 10px;
+  color: var(--text-primary);
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.entry-form__result-btn:hover {
+  background: rgb(56 189 248 / 16%);
+}
+
+.entry-form__result-img,
+.entry-form__result-placeholder {
+  width: 34px;
+  height: 48px;
+  border-radius: 6px;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.entry-form__result-placeholder {
+  display: grid;
+  place-items: center;
+  color: var(--text-secondary);
+  background: var(--bg-page);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.entry-form__result-text {
+  display: grid;
+  gap: 2px;
+}
+
+.entry-form__result-text small {
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+}
+
+.entry-form__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.entry-form__chip {
+  padding: 6px 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 999px;
+  color: var(--text-secondary);
+  background: var(--bg-page);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.entry-form__chip:hover {
+  border-color: #38bdf8;
+  color: var(--text-primary);
+}
+
+.entry-form__chip--active {
+  border-color: #38bdf8;
+  color: #fff;
+  background: rgb(56 189 248 / 24%);
+}
+
+.entry-form__selected {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid rgb(56 189 248 / 24%);
+  border-radius: 10px;
+  color: var(--text-secondary);
+  background: rgb(56 189 248 / 8%);
+  font-size: 0.88rem;
+}
+
+.entry-form__selected strong {
+  color: var(--text-primary);
+}
+
+.entry-form__selected small {
+  margin-left: auto;
+  color: #7dd3fc;
+  font-weight: 600;
 }
 
 .entry-form__field {
   display: grid;
-  gap: 6px;
+  gap: 8px;
 }
 
 .entry-form__label {
@@ -187,8 +434,37 @@ const onSubmit = handleSubmit(async (values) => {
   font-weight: 600;
 }
 
+.entry-form__statuses {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.entry-form__status-btn {
+  min-height: 38px;
+  padding: 6px 8px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  color: var(--text-secondary);
+  background: var(--bg-page);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.entry-form__status-btn:hover {
+  border-color: #38bdf8;
+  color: var(--text-primary);
+}
+
+.entry-form__status-btn--active {
+  border-color: #38bdf8;
+  color: #082f49;
+  background: linear-gradient(135deg, #7dd3fc, #38bdf8);
+}
+
 .entry-form__input,
-.entry-form__select,
 .entry-form__textarea {
   width: 100%;
   min-height: 42px;
@@ -205,7 +481,7 @@ const onSubmit = handleSubmit(async (values) => {
 }
 
 .entry-form__error {
-  color: #dc2626;
+  color: #f87171;
   font-size: 0.82rem;
 }
 
@@ -214,16 +490,17 @@ const onSubmit = handleSubmit(async (values) => {
   flex-wrap: wrap;
   align-items: center;
   gap: 12px;
+  margin-top: auto;
 }
 
 .entry-form__success {
-  color: #16a34a;
+  color: #4ade80;
   font-size: 0.9rem;
   font-weight: 600;
 }
 
 @media (max-width: 560px) {
-  .entry-form__row {
+  .entry-form__statuses {
     grid-template-columns: 1fr;
   }
 }
