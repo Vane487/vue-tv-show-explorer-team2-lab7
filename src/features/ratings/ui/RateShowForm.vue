@@ -42,9 +42,9 @@ const onSubmit = handleSubmit(async (values) => {
 
 <template>
   <form
-      class="rating-form"
-      novalidate
-      @submit="onSubmit"
+    class="rating-form"
+    novalidate
+    @submit="onSubmit"
   >
     <div class="rating-form__head">
       <h2 class="rating-form__title">
@@ -61,15 +61,15 @@ const onSubmit = handleSubmit(async (values) => {
           ID серіалу (TVmaze)
         </span>
         <input
-            v-model="showId"
-            class="rating-form__input"
-            type="number"
-            min="1"
-            placeholder="Наприклад, 169"
+          v-model="showId"
+          class="rating-form__input"
+          type="number"
+          min="1"
+          placeholder="Наприклад, 169"
         >
         <span
-            v-if="errors.showId"
-            class="rating-form__error"
+          v-if="errors.showId"
+          class="rating-form__error"
         >
           {{ errors.showId }}
         </span>
@@ -80,16 +80,16 @@ const onSubmit = handleSubmit(async (values) => {
           Оцінка (1–10)
         </span>
         <input
-            v-model="userRating"
-            class="rating-form__input"
-            type="number"
-            min="1"
-            max="10"
-            placeholder="8"
+          v-model="userRating"
+          class="rating-form__input"
+          type="number"
+          min="1"
+          max="10"
+          placeholder="8"
         >
         <span
-            v-if="errors.userRating"
-            class="rating-form__error"
+          v-if="errors.userRating"
+          class="rating-form__error"
         >
           {{ errors.userRating }}
         </span>
@@ -101,15 +101,15 @@ const onSubmit = handleSubmit(async (values) => {
         Короткий відгук або нотатка (необов’язково)
       </span>
       <textarea
-          v-model="note"
-          class="rating-form__textarea"
-          rows="3"
-          maxlength="300"
-          placeholder="Що сподобалося або не сподобалося?"
+        v-model="note"
+        class="rating-form__textarea"
+        rows="3"
+        maxlength="300"
+        placeholder="Що сподобалося або не сподобалося?"
       />
       <span
-          v-if="errors.note"
-          class="rating-form__error"
+        v-if="errors.note"
+        class="rating-form__error"
       >
         {{ errors.note }}
       </span>
@@ -117,14 +117,14 @@ const onSubmit = handleSubmit(async (values) => {
 
     <div class="rating-form__actions">
       <AppButton
-          type="submit"
-          label="Зберегти оцінку"
-          :loading="isSubmitting || watchlistStore.isPending(showId)"
-          :disabled="isSubmitting || watchlistStore.isPending(showId)"
+        type="submit"
+        label="Зберегти оцінку"
+        :loading="isSubmitting || watchlistStore.isPending(showId)"
+        :disabled="isSubmitting || watchlistStore.isPending(showId)"
       />
       <span
-          v-if="successMessage"
-          class="rating-form__success"
+        v-if="successMessage"
+        class="rating-form__success"
       >
         {{ successMessage }}
       </span>

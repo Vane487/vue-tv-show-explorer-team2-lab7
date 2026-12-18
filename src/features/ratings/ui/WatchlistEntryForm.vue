@@ -50,9 +50,9 @@ const onSubmit = handleSubmit(async (values) => {
 
 <template>
   <form
-      class="entry-form"
-      novalidate
-      @submit="onSubmit"
+    class="entry-form"
+    novalidate
+    @submit="onSubmit"
   >
     <div class="entry-form__head">
       <h2 class="entry-form__title">
@@ -69,15 +69,15 @@ const onSubmit = handleSubmit(async (values) => {
           ID серіалу (TVmaze)
         </span>
         <input
-            v-model="showId"
-            class="entry-form__input"
-            type="number"
-            min="1"
-            placeholder="Наприклад, 82"
+          v-model="showId"
+          class="entry-form__input"
+          type="number"
+          min="1"
+          placeholder="Наприклад, 82"
         >
         <span
-            v-if="errors.showId"
-            class="entry-form__error"
+          v-if="errors.showId"
+          class="entry-form__error"
         >
           {{ errors.showId }}
         </span>
@@ -88,20 +88,20 @@ const onSubmit = handleSubmit(async (values) => {
           Статус перегляду
         </span>
         <select
-            v-model="status"
-            class="entry-form__select"
+          v-model="status"
+          class="entry-form__select"
         >
           <option
-              v-for="option in statusOptions"
-              :key="option"
-              :value="option"
+            v-for="option in statusOptions"
+            :key="option"
+            :value="option"
           >
             {{ WATCHLIST_STATUS_LABELS[option] }}
           </option>
         </select>
         <span
-            v-if="errors.status"
-            class="entry-form__error"
+          v-if="errors.status"
+          class="entry-form__error"
         >
           {{ errors.status }}
         </span>
@@ -113,15 +113,15 @@ const onSubmit = handleSubmit(async (values) => {
         Нотатка (необов’язково)
       </span>
       <textarea
-          v-model="note"
-          class="entry-form__textarea"
-          rows="3"
-          maxlength="300"
-          placeholder="Наприклад: подивитися на вихідних"
+        v-model="note"
+        class="entry-form__textarea"
+        rows="3"
+        maxlength="300"
+        placeholder="Наприклад: подивитися на вихідних"
       />
       <span
-          v-if="errors.note"
-          class="entry-form__error"
+        v-if="errors.note"
+        class="entry-form__error"
       >
         {{ errors.note }}
       </span>
@@ -129,14 +129,14 @@ const onSubmit = handleSubmit(async (values) => {
 
     <div class="entry-form__actions">
       <AppButton
-          type="submit"
-          label="Зберегти у список"
-          :loading="isSubmitting || watchlistStore.isPending(showId)"
-          :disabled="isSubmitting || watchlistStore.isPending(showId)"
+        type="submit"
+        label="Зберегти у список"
+        :loading="isSubmitting || watchlistStore.isPending(showId)"
+        :disabled="isSubmitting || watchlistStore.isPending(showId)"
       />
       <span
-          v-if="successMessage"
-          class="entry-form__success"
+        v-if="successMessage"
+        class="entry-form__success"
       >
         {{ successMessage }}
       </span>
