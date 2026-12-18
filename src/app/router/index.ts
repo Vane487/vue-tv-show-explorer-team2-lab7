@@ -30,5 +30,10 @@ export const router = createRouter({
       name: 'not-found',
       component: NotFoundPage,
     },
+    {
+      path: '/my-ratings',
+      name: 'my-ratings',
+      component: () => import('../../pages/my-ratings'),
+    },
   ],
 })

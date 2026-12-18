@@ -19,6 +19,12 @@ const watchlistStore = useWatchlistStore()
       >
         Watchlist ({{ watchlistStore.totalCount }})
       </RouterLink>
+      <RouterLink
+        class="app-header__link"
+        to="/my-ratings"
+      >
+        Ratings ({{ watchlistStore.ratedItems.length }})
+      </RouterLink>
       <span class="app-header__caption">Team 2 · Лабораторна №7</span>
     </nav>
   </header>
