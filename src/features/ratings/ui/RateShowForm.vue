@@ -72,7 +72,8 @@ function handleSearchInput(): void {
 function selectShow(id: number, name: string): void {
   showId.value = id
   selectedShowName.value = name
-  searchQuery.value = ''
+  if (searchTimer) globalThis.clearTimeout(searchTimer)
+  searchQuery.value = name
   searchResults.value = []
   successMessage.value = ''
   noticeMessage.value = ''
