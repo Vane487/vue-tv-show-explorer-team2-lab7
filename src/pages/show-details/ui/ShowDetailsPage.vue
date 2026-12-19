@@ -46,7 +46,7 @@ const {
 
     <AppLoader
       v-else-if="isLoading"
-      class="show-details__state show-details__loading"
+      class="show-details__state"
     >
       Завантажуємо деталі серіалу…
     </AppLoader>
@@ -236,13 +236,22 @@ const {
 
 <style scoped lang="scss">
 .show-details {
+  --details-accent: #5041aa;
+  --details-tint: #eeeaff;
+
   width: min(100%, 1120px);
+  color: var(--text-primary);
+}
+
+:global(.app-dark .show-details) {
+  --details-accent: #c9bcff;
+  --details-tint: #312d5e;
 }
 
 .show-details__back {
   display: inline-flex;
   margin-bottom: 20px;
-  color: #5041aa;
+  color: var(--details-accent);
   font-weight: 700;
   text-decoration: none;
 }
@@ -253,19 +262,14 @@ const {
 
 .show-details__state,
 .show-details__card {
-  border: 1px solid #dce3f0;
+  border: 1px solid var(--border-subtle);
   border-radius: 24px;
-  background: #fff;
+  background: var(--bg-surface);
   box-shadow: 0 18px 48px rgb(23 32 51 / 8%);
 }
 
 .show-details__state {
   padding: clamp(28px, 6vw, 64px);
-}
-
-.show-details__loading {
-  border-color: var(--border-subtle);
-  background: var(--bg-surface);
 }
 
 .show-details__card {
@@ -278,7 +282,7 @@ const {
   width: 100%;
   min-height: 100%;
   object-fit: cover;
-  background: #e8e5f7;
+  background: var(--details-tint);
 }
 
 .show-details__poster-placeholder {
@@ -286,8 +290,8 @@ const {
   min-height: 420px;
   place-items: center;
   padding: 24px;
-  color: #536076;
-  background: #f4f1ff;
+  color: var(--text-secondary);
+  background: var(--bg-page);
 }
 
 .show-details__content {
@@ -296,7 +300,7 @@ const {
 
 .show-details__eyebrow {
   margin: 0 0 10px;
-  color: #6750c9;
+  color: var(--details-accent);
   font-size: 0.85rem;
   font-weight: 800;
   letter-spacing: 0.08em;
@@ -305,7 +309,6 @@ const {
 
 .show-details__title {
   margin: 0;
-  color: #202942;
   font-size: clamp(2rem, 5vw, 3.5rem);
 }
 
@@ -319,15 +322,15 @@ const {
 .show-details__genre {
   padding: 6px 10px;
   border-radius: 999px;
-  color: #4d3ca7;
+  color: var(--details-accent);
   font-size: 0.85rem;
   font-weight: 700;
-  background: #eeeaff;
+  background: var(--details-tint);
 }
 
 .show-details__text {
   margin: 24px 0 0;
-  color: #536076;
+  color: var(--text-secondary);
   line-height: 1.65;
 }
 
@@ -341,17 +344,16 @@ const {
 .show-details__meta-item {
   padding: 14px;
   border-radius: 12px;
-  background: #f7f8fc;
+  background: var(--bg-page);
 }
 
 .show-details__meta-item dt {
-  color: #69758b;
+  color: var(--text-secondary);
   font-size: 0.8rem;
 }
 
 .show-details__meta-item dd {
   margin: 5px 0 0;
-  color: #202942;
   font-weight: 700;
 }
 
@@ -375,18 +377,17 @@ const {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 24px;
   padding: 32px clamp(28px, 5vw, 56px);
-  border-top: 1px solid #e5e8f1;
+  border-top: 1px solid var(--border-subtle);
 }
 
 .show-details__section-title {
   margin: 0;
-  color: #202942;
   font-size: 1.3rem;
 }
 
 .show-details__empty {
   margin: 14px 0 0;
-  color: #69758b;
+  color: var(--text-secondary);
 }
 
 .show-details__cast,
@@ -419,23 +420,23 @@ const {
   display: grid;
   flex: 0 0 auto;
   place-items: center;
-  color: #5041aa;
+  color: var(--details-accent);
   font-weight: 800;
-  background: #eeeaff;
+  background: var(--details-tint);
 }
 
 .show-details__cast-item span,
 .show-details__episode span {
   display: block;
   margin-top: 4px;
-  color: #69758b;
+  color: var(--text-secondary);
   font-size: 0.9rem;
 }
 
 .show-details__episode {
   padding: 12px;
   border-radius: 12px;
-  background: #f7f8fc;
+  background: var(--bg-page);
 }
 
 @media (max-width: 700px) {
