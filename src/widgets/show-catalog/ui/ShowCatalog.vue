@@ -2,11 +2,18 @@
 import Message from 'primevue/message'
 import Skeleton from 'primevue/skeleton'
 import { computed, watch } from 'vue'
-import { ShowCard, filterShowsByGenre, sortShows, useShows } from '../../../entities/show'
+import {
+  ShowCard,
+  filterShowsByGenre,
+  showRepository,
+  sortShows,
+  useShows,
+} from '../../../entities/show'
 import { GenreFilter, ShowSortSelect } from '../../../features/filter-shows'
 import { ShowSearch } from '../../../features/search-shows'
 import { AppButton } from '../../../shared/ui/AppButton'
 import { AppPagination } from '../../../shared/ui/AppPagination'
+import { usePrefetchOnIntent } from '../model/usePrefetchOnIntent'
 import { useShowFilters } from '../model/useShowFilters'
 
 const SKELETON_COUNT = 12
@@ -61,6 +68,8 @@ const emptyText = computed(() => {
 
   return 'На цій сторінці каталогу немає серіалів.'
 })
+
+const prefetch = usePrefetchOnIntent((id) => showRepository.prefetchShowDetails(id))
 
 watch(page, () => globalThis.scrollTo({ top: 0, behavior: 'smooth' }))
 </script>
@@ -179,6 +188,8 @@ watch(page, () => globalThis.scrollTo({ top: 0, behavior: 'smooth' }))
         <ShowCard
           :show="show"
           :to="{ name: 'show-details', params: { id: show.id } }"
+          @intent="prefetch.start"
+          @intent-end="prefetch.cancel"
         />
       </li>
     </ul>
