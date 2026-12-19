@@ -107,9 +107,9 @@ const ratingLabel = computed(() =>
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  border: 1px solid #dce3f0;
+  border: 1px solid var(--border-subtle);
   border-radius: 18px;
-  background: #fff;
+  background: var(--bg-surface);
   box-shadow: 0 8px 24px rgb(23 32 51 / 6%);
   transition:
     transform 0.2s ease,
@@ -177,14 +177,14 @@ const ratingLabel = computed(() =>
 
 .show-card__title {
   margin: 0;
-  color: #202942;
+  color: var(--text-primary);
   font-size: 1rem;
   line-height: 1.3;
 }
 
 .show-card__meta {
   margin: 0;
-  color: #66728a;
+  color: var(--text-secondary);
   font-size: 0.85rem;
 }
 
@@ -208,5 +208,17 @@ const ratingLabel = computed(() =>
 
 .show-card__actions {
   padding: 0 14px 14px;
+}
+:global(.app-dark .show-card__poster) {
+  background: linear-gradient(135deg, #2b2350, #1d2a48);
+}
+
+:global(.app-dark .show-card__placeholder) {
+  color: #b9a6ff;
+}
+
+:global(.app-dark .show-card__genre) {
+  color: #ddd4ff;
+  background: rgb(102 72 184 / 32%);
 }
 </style>
