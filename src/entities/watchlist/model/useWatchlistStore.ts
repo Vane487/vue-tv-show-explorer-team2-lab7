@@ -177,6 +177,16 @@ export const useWatchlistStore = defineStore(
         persist: {
             key: WATCHLIST_STORAGE_KEY,
             pick: ['items'],
+            serializer: {
+                serialize: JSON.stringify,
+                deserialize: (raw: string) => {
+                    const parsed: unknown = JSON.parse(raw)
+                    if (Array.isArray(parsed)) {
+                        return { items: parsed }
+                    }
+                    return (parsed && typeof parsed === 'object' ? parsed : {}) as Record<string, unknown>
+                },
+            },
         },
     },
 )
