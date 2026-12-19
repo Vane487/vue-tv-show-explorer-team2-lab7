@@ -1,12 +1,15 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
-import { RouterLink } from 'vue-router'
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
+import { RouterLink, useRoute } from 'vue-router'
 import { useWatchlistStore } from '../../../entities/watchlist'
 import { useTheme } from '../../../shared/lib/theme'
 
 const watchlistStore = useWatchlistStore()
 const { theme, toggleTheme } = useTheme()
+const route = useRoute()
 const isMenuOpen = ref(false)
+const menuButton = useTemplateRef('menuButton')
+const navigation = useTemplateRef('navigation')
 
 const themeToggleLabel = computed(() =>
   theme.value === 'dark' ? 'Увімкнути світлу тему' : 'Увімкнути темну тему',
@@ -19,10 +22,51 @@ const menuToggleLabel = computed(() =>
 function closeMenu() {
   isMenuOpen.value = false
 }
+
+async function toggleMenu() {
+  isMenuOpen.value = !isMenuOpen.value
+  if (!isMenuOpen.value) return
+
+  await nextTick()
+  navigation.value?.querySelector('a')?.focus()
+}
+
+function handleEscape() {
+  if (!isMenuOpen.value) return
+  closeMenu()
+  menuButton.value?.focus()
+}
+
+function closeIfOutside(event: globalThis.Event) {
+  const target = event.target
+  if (!(target instanceof globalThis.Node)) return
+  if (navigation.value?.contains(target) || menuButton.value?.contains(target)) return
+  closeMenu()
+}
+
+watch(() => route.fullPath, closeMenu)
+
+watch(isMenuOpen, (open, _, onCleanup) => {
+  if (!open) return
+
+  const { document } = globalThis
+  const mobile = globalThis.matchMedia('(max-width: 760px)')
+  mobile.addEventListener('change', closeMenu)
+  document.addEventListener('pointerdown', closeIfOutside)
+  document.addEventListener('focusin', closeIfOutside)
+  onCleanup(() => {
+    mobile.removeEventListener('change', closeMenu)
+    document.removeEventListener('pointerdown', closeIfOutside)
+    document.removeEventListener('focusin', closeIfOutside)
+  })
+})
 </script>
 
 <template>
-  <header class="app-header">
+  <header
+    class="app-header"
+    @keydown.esc="handleEscape"
+  >
     <RouterLink
       class="app-header__brand"
       to="/"
@@ -32,6 +76,8 @@ function closeMenu() {
     </RouterLink>
 
     <nav
+      id="main-navigation"
+      ref="navigation"
       class="app-header__nav"
       :class="{ 'app-header__nav--open': isMenuOpen }"
       aria-label="Основна навігація"
@@ -70,12 +116,14 @@ function closeMenu() {
         <span aria-hidden="true">{{ theme === 'dark' ? '☀︎' : '☾' }}</span>
       </button>
       <button
+        ref="menuButton"
         class="app-header__menu-toggle"
+        aria-controls="main-navigation"
         type="button"
         :aria-expanded="isMenuOpen"
         :aria-label="menuToggleLabel"
         :title="menuToggleLabel"
-        @click="isMenuOpen = !isMenuOpen"
+        @click="toggleMenu"
       >
         <span
           class="app-header__menu-icon"
