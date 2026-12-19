@@ -54,7 +54,7 @@ function goTo(page: number): void {
 
 .app-pagination__current {
   min-width: 110px;
-  color: #3a4560;
+  color: var(--text-primary);
   font-weight: 700;
   text-align: center;
 }

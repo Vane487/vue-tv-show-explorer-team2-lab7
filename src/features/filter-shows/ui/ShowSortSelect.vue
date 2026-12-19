@@ -39,7 +39,7 @@ const emit = defineEmits<{
 }
 
 .show-sort__label {
-  color: #3a4560;
+  color: var(--text-secondary);
   font-size: 0.85rem;
   font-weight: 700;
 }

@@ -94,7 +94,7 @@ function clear(): void {
 }
 
 .show-search__label {
-  color: #3a4560;
+  color: var(--text-secondary);
   font-size: 0.85rem;
   font-weight: 700;
 }
@@ -122,7 +122,7 @@ function clear(): void {
   padding: 0;
   border: 0;
   border-radius: 50%;
-  color: #536076;
+  color: var(--text-secondary);
   background: transparent;
   font-size: 1.3rem;
   line-height: 1;
@@ -131,7 +131,7 @@ function clear(): void {
 
   &:hover,
   &:focus-visible {
-    background: #eef1f7;
+    background: var(--border-subtle);
   }
 }
 </style>
