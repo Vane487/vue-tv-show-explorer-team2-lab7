@@ -2,29 +2,17 @@
 import { onBeforeUnmount, ref } from 'vue'
 import { useField, useForm } from 'vee-validate'
 import { toTypedSchema } from '@vee-validate/zod'
+import { showRepository, type Show } from '../../../entities/show'
 import {
   WATCHLIST_STATUS_LABELS,
   useWatchlistStore,
   type WatchlistStatus,
 } from '../../../entities/watchlist'
-import { getJson } from '../../../shared/api'
-import { TVMAZE_API_URL } from '../../../shared/config'
 import { AppButton } from '../../../shared/ui/AppButton'
 import {
   watchlistEntryFormSchema,
   type WatchlistEntryFormValues,
 } from '../model/schemas'
-
-interface SearchShowResult {
-  show: {
-    id: number
-    name: string
-    premiered: string | null
-    image: {
-      medium?: string
-    } | null
-  }
-}
 
 const QUICK_SHOWS = [
   { id: 82, label: 'Game of Thrones' },
@@ -38,7 +26,7 @@ const STATUS_OPTIONS: WatchlistStatus[] = ['planned', 'watching', 'completed']
 const watchlistStore = useWatchlistStore()
 const successMessage = ref('')
 const searchQuery = ref('')
-const searchResults = ref<SearchShowResult['show'][]>([])
+const searchResults = ref<Show[]>([])
 const isSearching = ref(false)
 const selectedShowName = ref('Game of Thrones')
 let searchTimer: ReturnType<typeof globalThis.setTimeout> | null = null
@@ -67,10 +55,8 @@ function handleSearchInput(): void {
   searchTimer = globalThis.setTimeout(async () => {
     isSearching.value = true
     try {
-      const data = await getJson<SearchShowResult[]>(
-          `${TVMAZE_API_URL}/search/shows?q=${encodeURIComponent(query)}`,
-      )
-      searchResults.value = data.slice(0, 5).map((entry) => entry.show)
+      const results = await showRepository.searchShows(query)
+      searchResults.value = results.slice(0, 5)
     } catch {
       searchResults.value = []
     } finally {
@@ -158,8 +144,8 @@ const onSubmit = handleSubmit(async (values) => {
             @click="selectShow(show.id, show.name)"
           >
             <img
-              v-if="show.image?.medium"
-              :src="show.image.medium"
+              v-if="show.imageUrl"
+              :src="show.imageUrl"
               :alt="show.name"
               class="entry-form__result-img"
             >
@@ -171,7 +157,7 @@ const onSubmit = handleSubmit(async (values) => {
             </span>
             <span class="entry-form__result-text">
               <strong>{{ show.name }}</strong>
-              <small>{{ show.premiered?.slice(0, 4) ?? '—' }} · #{{ show.id }}</small>
+              <small>{{ show.year ?? '—' }} · #{{ show.id }}</small>
             </span>
           </button>
         </li>
