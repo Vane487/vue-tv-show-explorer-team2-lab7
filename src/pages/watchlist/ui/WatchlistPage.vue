@@ -151,7 +151,7 @@ async function handleSampleAdd(showId: number): Promise<void> {
   formError.value = ''
   await watchlistStore.addOrUpdateWatchlist({
     showId,
-    status: 'planned',
+    status: newShowStatus.value,
   })
 }
 
