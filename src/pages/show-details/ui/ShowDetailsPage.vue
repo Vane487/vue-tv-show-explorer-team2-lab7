@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { useShowDetails } from '../../../entities/show'
+import { AppLoader } from '../../../shared/ui/AppLoader'
 
 const route = useRoute()
 
@@ -43,18 +44,12 @@ const {
       </p>
     </div>
 
-    <div
+    <AppLoader
       v-else-if="isLoading"
-      class="show-details__state"
+      class="show-details__state show-details__loading"
     >
-      <p class="show-details__eyebrow">
-        TV Show Explorer
-      </p>
-
-      <h1 class="show-details__title">
-        Завантажуємо деталі серіалу…
-      </h1>
-    </div>
+      Завантажуємо деталі серіалу…
+    </AppLoader>
 
     <div
       v-else-if="error"
@@ -266,6 +261,11 @@ const {
 
 .show-details__state {
   padding: clamp(28px, 6vw, 64px);
+}
+
+.show-details__loading {
+  border-color: var(--border-subtle);
+  background: var(--bg-surface);
 }
 
 .show-details__card {
