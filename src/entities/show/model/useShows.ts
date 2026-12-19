@@ -1,6 +1,6 @@
 import { computed, onScopeDispose, shallowRef, toValue, watch } from 'vue'
 import type { MaybeRefOrGetter } from 'vue'
-import { isAbortError } from '../../../shared/api'
+import { isAbortError, isHttpError } from '../../../shared/api'
 import { showRepository } from '../api/showRepository'
 import type { Show } from './types'
 
@@ -10,6 +10,22 @@ export interface ShowsQuery {
 }
 
 export type RequestStatus = 'idle' | 'loading' | 'error' | 'success'
+
+function toErrorMessage(error: unknown): string {
+  if (isHttpError(error, 429)) {
+    return 'Забагато запитів до TVmaze. Зачекайте кілька секунд і спробуйте ще раз.'
+  }
+
+  if (isHttpError(error) && error.status >= 500) {
+    return 'Сервер TVmaze тимчасово недоступний. Спробуйте трохи пізніше.'
+  }
+
+  if (isHttpError(error)) {
+    return `Не вдалося завантажити серіали (код ${error.status}).`
+  }
+
+  return 'Не вдалося підключитися до TVmaze. Перевірте інтернет-з’єднання.'
+}
 
 export function useShows(query: MaybeRefOrGetter<ShowsQuery>) {
   const shows = shallowRef<Show[]>([])
@@ -50,10 +66,7 @@ export function useShows(query: MaybeRefOrGetter<ShowsQuery>) {
       shows.value = []
       hasNextPage.value = false
       status.value = 'error'
-      errorMessage.value =
-        error instanceof Error && !(error instanceof TypeError)
-          ? error.message
-          : 'Не вдалося підключитися до TVmaze. Перевірте інтернет-з’єднання.'
+      errorMessage.value = toErrorMessage(error)
     }
   }
 
