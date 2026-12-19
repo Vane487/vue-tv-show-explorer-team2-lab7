@@ -221,13 +221,13 @@ watch(page, () => globalThis.scrollTo({ top: 0, behavior: 'smooth' }))
 
 .show-catalog__title {
   margin: 0;
-  color: #202942;
+  color: var(--text-primary);
   font-size: clamp(1.75rem, 4vw, 2.5rem);
 }
 
 .show-catalog__summary {
   margin: 0;
-  color: #66728a;
+  color: var(--text-secondary);
 }
 
 .show-catalog__toolbar {
@@ -236,9 +236,9 @@ watch(page, () => globalThis.scrollTo({ top: 0, behavior: 'smooth' }))
   align-items: end;
   gap: 16px;
   padding: 20px;
-  border: 1px solid #dce3f0;
+  border: 1px solid var(--border-subtle);
   border-radius: 20px;
-  background: #fff;
+  background: var(--bg-surface);
 }
 
 .show-catalog__grid {
@@ -274,15 +274,15 @@ watch(page, () => globalThis.scrollTo({ top: 0, behavior: 'smooth' }))
   justify-items: center;
   gap: 16px;
   padding: 48px 16px;
-  border: 1px dashed #c9d2e3;
+  border: 1px dashed var(--border-subtle);
   border-radius: 20px;
-  background: #fff;
+  background: var(--bg-surface);
   text-align: center;
 }
 
 .show-catalog__empty-title {
   margin: 0;
-  color: #202942;
+  color: var(--text-primary);
   font-size: 1.2rem;
   font-weight: 700;
 }
@@ -290,7 +290,7 @@ watch(page, () => globalThis.scrollTo({ top: 0, behavior: 'smooth' }))
 .show-catalog__empty-text {
   max-width: 480px;
   margin: 0;
-  color: #66728a;
+  color: var(--text-secondary);
 }
 
 .show-catalog__pagination {
