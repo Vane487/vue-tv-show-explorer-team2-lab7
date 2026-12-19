@@ -2,7 +2,10 @@ import { z } from 'zod'
 
 export const ratingFormSchema = z.object({
     showId: z.coerce
-        .number({ invalid_type_error: 'Введіть числовий ID серіалу.' })
+        .number({
+            required_error: 'Оберіть серіал зі списку пошуку.',
+            invalid_type_error: 'Оберіть серіал зі списку пошуку.',
+        })
         .int('ID серіалу має бути цілим числом.')
         .positive('ID серіалу має бути більшим за 0.'),
     userRating: z.coerce
@@ -22,7 +25,10 @@ export type RatingFormValues = z.infer<typeof ratingFormSchema>
 
 export const watchlistEntryFormSchema = z.object({
     showId: z.coerce
-        .number({ invalid_type_error: 'Введіть числовий ID серіалу.' })
+        .number({
+            required_error: 'Оберіть серіал зі списку пошуку.',
+            invalid_type_error: 'Оберіть серіал зі списку пошуку.',
+        })
         .int('ID серіалу має бути цілим числом.')
         .positive('ID серіалу має бути більшим за 0.'),
     status: z.enum(['planned', 'watching', 'completed'], {

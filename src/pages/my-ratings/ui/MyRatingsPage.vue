@@ -6,7 +6,7 @@ import {
   WATCHLIST_STATUS_LABELS,
   useWatchlistStore,
 } from '../../../entities/watchlist'
-import { RateShowForm, WatchlistEntryForm } from '../../../features/ratings'
+import { RateShowForm } from '../../../features/ratings'
 import { AppButton } from '../../../shared/ui/AppButton'
 
 const watchlistStore = useWatchlistStore()
@@ -85,7 +85,6 @@ async function handleRemoveRating(showId: number): Promise<void> {
 
     <div class="ratings-page__forms">
       <RateShowForm />
-      <WatchlistEntryForm />
     </div>
 
     <section class="ratings-list">
@@ -264,7 +263,7 @@ async function handleRemoveRating(showId: number): Promise<void> {
 
 .ratings-page__forms {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 760px);
   gap: 16px;
 }
 
