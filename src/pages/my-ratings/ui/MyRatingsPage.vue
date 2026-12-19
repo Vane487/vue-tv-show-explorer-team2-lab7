@@ -263,7 +263,7 @@ async function handleRemoveRating(showId: number): Promise<void> {
 
 .ratings-page__forms {
   display: grid;
-  grid-template-columns: minmax(0, 760px);
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
 }
 
