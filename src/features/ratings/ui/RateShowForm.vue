@@ -30,6 +30,7 @@ const RATING_SCALE = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 
 const watchlistStore = useWatchlistStore()
 const successMessage = ref('')
+const noticeMessage = ref('')
 const searchQuery = ref('')
 const searchResults = ref<SearchShowResult['show'][]>([])
 const isSearching = ref(false)
@@ -88,11 +89,13 @@ function selectShow(id: number, name: string): void {
   searchQuery.value = ''
   searchResults.value = []
   successMessage.value = ''
+  noticeMessage.value = ''
 }
 
 function selectRating(score: number): void {
   userRating.value = score
   successMessage.value = ''
+  noticeMessage.value = ''
 }
 
 onBeforeUnmount(() => {
@@ -101,13 +104,30 @@ onBeforeUnmount(() => {
 
 const onSubmit = handleSubmit(async (values) => {
   successMessage.value = ''
+  noticeMessage.value = ''
+
+  const label = selectedShowName.value || `серіалу #${values.showId}`
+  const existing = watchlistStore.items.find((item) => item.showId === values.showId)
+  const trimmedNote = (values.note ?? '').trim()
+  const hasExistingRating = existing?.userRating !== null && existing?.userRating !== undefined
+
+  if (
+      hasExistingRating &&
+      existing.userRating === values.userRating &&
+      (existing.note ?? '').trim() === trimmedNote
+  ) {
+    noticeMessage.value = `Ви вже ставили оцінку ${existing.userRating}/10 для «${label}».`
+    return
+  }
+
   await watchlistStore.rateShow({
     showId: values.showId,
     userRating: values.userRating,
     note: values.note,
   })
-  const label = selectedShowName.value || `серіалу #${values.showId}`
-  successMessage.value = `Оцінку ${values.userRating}/10 для «${label}» збережено.`
+  successMessage.value = hasExistingRating
+      ? `Оцінку для «${label}» оновлено на ${values.userRating}/10.`
+      : `Оцінку ${values.userRating}/10 для «${label}» збережено.`
   resetForm({
     values: {
       showId: values.showId,
@@ -269,7 +289,13 @@ const onSubmit = handleSubmit(async (values) => {
         :disabled="isSubmitting || watchlistStore.isPending(showId)"
       />
       <span
-        v-if="successMessage"
+        v-if="noticeMessage"
+        class="rating-form__notice"
+      >
+        {{ noticeMessage }}
+      </span>
+      <span
+        v-else-if="successMessage"
         class="rating-form__success"
       >
         {{ successMessage }}
@@ -515,6 +541,12 @@ const onSubmit = handleSubmit(async (values) => {
   align-items: center;
   gap: 12px;
   margin-top: auto;
+}
+
+.rating-form__notice {
+  color: #fbbf24;
+  font-size: 0.9rem;
+  font-weight: 600;
 }
 
 .rating-form__success {

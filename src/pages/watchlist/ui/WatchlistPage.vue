@@ -30,6 +30,7 @@ const isSearching = ref(false)
 const selectedShow = ref<{ id: number; name: string } | null>(null)
 const newShowStatus = ref<WatchlistStatus>('planned')
 const formError = ref('')
+const formNotice = ref('')
 let searchTimer: ReturnType<typeof globalThis.setTimeout> | null = null
 
 const statusOptions: WatchlistStatus[] = ['planned', 'watching', 'completed']
@@ -95,6 +96,7 @@ watch(
 
 function handleSearchInput(): void {
   formError.value = ''
+  formNotice.value = ''
   selectedShow.value = null
   if (searchTimer) {
     globalThis.clearTimeout(searchTimer)
@@ -128,13 +130,24 @@ function selectSearchResult(show: Show): void {
   searchQuery.value = show.name
   searchResults.value = []
   formError.value = ''
+  formNotice.value = ''
 }
 
 async function handleQuickAdd(): Promise<void> {
   formError.value = ''
+  formNotice.value = ''
 
   if (!selectedShow.value) {
     formError.value = 'Оберіть серіал зі списку пошуку.'
+    return
+  }
+
+  const existing = watchlistStore.items.find(
+      (item) => item.showId === selectedShow.value?.id,
+  )
+
+  if (existing && existing.status === newShowStatus.value) {
+    formNotice.value = `«${selectedShow.value.name}» уже додано зі статусом «${WATCHLIST_STATUS_LABELS[existing.status]}».`
     return
   }
 
@@ -142,6 +155,9 @@ async function handleQuickAdd(): Promise<void> {
     showId: selectedShow.value.id,
     status: newShowStatus.value,
   })
+  formNotice.value = existing
+      ? `Статус «${selectedShow.value.name}» оновлено на «${WATCHLIST_STATUS_LABELS[newShowStatus.value]}».`
+      : `«${selectedShow.value.name}» додано у список.`
   searchQuery.value = ''
   selectedShow.value = null
   searchResults.value = []
@@ -149,10 +165,23 @@ async function handleQuickAdd(): Promise<void> {
 
 async function handleSampleAdd(showId: number): Promise<void> {
   formError.value = ''
+  formNotice.value = ''
+
+  const title = QUICK_SAMPLE_SHOWS.find((show) => show.id === showId)?.title ?? `Серіал #${showId}`
+  const existing = watchlistStore.items.find((item) => item.showId === showId)
+
+  if (existing && existing.status === newShowStatus.value) {
+    formNotice.value = `«${title}» уже додано зі статусом «${WATCHLIST_STATUS_LABELS[existing.status]}».`
+    return
+  }
+
   await watchlistStore.addOrUpdateWatchlist({
     showId,
     status: newShowStatus.value,
   })
+  formNotice.value = existing
+      ? `Статус «${title}» оновлено на «${WATCHLIST_STATUS_LABELS[newShowStatus.value]}».`
+      : `«${title}» додано у список.`
 }
 
 async function handleStatusChange(showId: number, payload: unknown): Promise<void> {
@@ -309,6 +338,13 @@ onBeforeUnmount(() => {
         class="watchlist-add__error"
       >
         {{ formError }}
+      </p>
+
+      <p
+        v-if="formNotice"
+        class="watchlist-add__notice"
+      >
+        {{ formNotice }}
       </p>
     </form>
 
@@ -665,6 +701,13 @@ onBeforeUnmount(() => {
   margin: 0;
   color: #dc2626;
   font-size: 0.9rem;
+}
+
+.watchlist-add__notice {
+  margin: 0;
+  color: #16a34a;
+  font-size: 0.9rem;
+  font-weight: 600;
 }
 
 .watchlist-tabs {
