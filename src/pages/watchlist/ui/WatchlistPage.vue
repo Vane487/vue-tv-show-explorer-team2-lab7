@@ -497,6 +497,16 @@ async function handleRemove(showId: number): Promise<void> {
   flex: 1 1 160px;
 }
 
+.watchlist-card__select {
+  width: 100%;
+  min-height: 42px;
+  padding: 8px 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  color: var(--text-primary);
+  background: var(--bg-page);
+}
+
 .watchlist-card__pending-text {
   margin: 0;
   color: #6750c9;
