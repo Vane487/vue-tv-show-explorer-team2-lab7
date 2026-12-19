@@ -80,6 +80,10 @@ function selectShow(id: number, name: string): void {
   searchQuery.value = name
   searchResults.value = []
   successMessage.value = ''
+
+  const existing = watchlistStore.getItemById(id)
+  status.value = existing?.status ?? 'planned'
+  note.value = existing?.note ?? ''
 }
 
 function selectStatus(nextStatus: WatchlistStatus): void {
@@ -104,7 +108,7 @@ const onSubmit = handleSubmit(async (values) => {
     values: {
       showId: values.showId,
       status: values.status,
-      note: '',
+      note: values.note,
     },
   })
 })

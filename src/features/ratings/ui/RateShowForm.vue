@@ -85,6 +85,12 @@ function selectShow(id: number, name: string): void {
   searchResults.value = []
   successMessage.value = ''
   noticeMessage.value = ''
+
+  const existing = watchlistStore.getItemById(id)
+  if (existing?.userRating) {
+    userRating.value = existing.userRating
+  }
+  note.value = existing?.note ?? ''
 }
 
 function selectRating(score: number): void {
@@ -127,7 +133,7 @@ const onSubmit = handleSubmit(async (values) => {
     values: {
       showId: values.showId,
       userRating: values.userRating,
-      note: '',
+      note: values.note,
     },
   })
 })
