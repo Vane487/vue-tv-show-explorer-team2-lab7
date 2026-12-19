@@ -1,28 +1,13 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
+import { showRepository, type Show } from '../../../entities/show'
 import {
   WATCHLIST_STATUS_LABELS,
   useWatchlistStore,
   type WatchlistStatus,
 } from '../../../entities/watchlist'
-import { getJson } from '../../../shared/api'
-import { TVMAZE_API_URL } from '../../../shared/config'
 import { AppButton } from '../../../shared/ui/AppButton'
-
-interface ShowDetailsDto {
-  id: number
-  name: string
-  genres: string[]
-  premiered: string | null
-  rating: {
-    average: number | null
-  }
-  image: {
-    medium?: string
-    original?: string
-  } | null
-}
 
 type FilterTab = 'all' | WatchlistStatus
 
@@ -35,7 +20,7 @@ const QUICK_SAMPLE_SHOWS = [
 const watchlistStore = useWatchlistStore()
 
 const activeTab = ref<FilterTab>('all')
-const showDetailsMap = ref<Record<number, ShowDetailsDto>>({})
+const showDetailsMap = ref<Record<number, Show>>({})
 const loadingShowIds = ref<number[]>([])
 const failedShowIds = ref<number[]>([])
 
@@ -82,10 +67,10 @@ async function fetchShowDetails(showId: number): Promise<void> {
 
   loadingShowIds.value = [...loadingShowIds.value, showId]
   try {
-    const data = await getJson<ShowDetailsDto>(`${TVMAZE_API_URL}/shows/${showId}`)
+    const show = await showRepository.getShowById(showId)
     showDetailsMap.value = {
       ...showDetailsMap.value,
-      [showId]: data,
+      [showId]: show,
     }
   } catch {
     failedShowIds.value = [...failedShowIds.value, showId]
@@ -281,8 +266,8 @@ async function handleRemove(showId: number): Promise<void> {
       >
         <div class="watchlist-card__media">
           <img
-              v-if="showDetailsMap[item.showId]?.image?.medium"
-              :src="showDetailsMap[item.showId]?.image?.medium"
+              v-if="showDetailsMap[item.showId]?.imageUrl"
+              :src="showDetailsMap[item.showId]?.imageUrl ?? undefined"
               :alt="showDetailsMap[item.showId]?.name ?? `Серіал #${item.showId}`"
               class="watchlist-card__poster"
               loading="lazy"
@@ -309,10 +294,10 @@ async function handleRemove(showId: number): Promise<void> {
             </RouterLink>
 
             <span
-                v-if="showDetailsMap[item.showId]?.rating?.average"
+                v-if="showDetailsMap[item.showId]?.rating !== null && showDetailsMap[item.showId]?.rating !== undefined"
                 class="watchlist-card__rating"
             >
-              ★ {{ showDetailsMap[item.showId]?.rating?.average }}
+              ★ {{ showDetailsMap[item.showId]?.rating }}
             </span>
           </div>
 
