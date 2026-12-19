@@ -28,23 +28,31 @@ const successMessage = ref('')
 const searchQuery = ref('')
 const searchResults = ref<Show[]>([])
 const isSearching = ref(false)
-const selectedShowName = ref('Game of Thrones')
+const selectedShowName = ref('')
 let searchTimer: ReturnType<typeof globalThis.setTimeout> | null = null
 
 const { handleSubmit, errors, resetForm, isSubmitting } = useForm<WatchlistEntryFormValues>({
   validationSchema: toTypedSchema(watchlistEntryFormSchema),
   initialValues: {
-    showId: 82,
+    showId: undefined,
     status: 'planned',
     note: '',
   },
 })
 
-const { value: showId } = useField<number>('showId')
+const { value: showId } = useField<number | undefined>('showId')
 const { value: status } = useField<WatchlistStatus>('status')
 const { value: note } = useField<string>('note')
 
+function clearSelection(): void {
+  showId.value = undefined
+  selectedShowName.value = ''
+}
+
 function handleSearchInput(): void {
+  if (showId.value !== undefined && searchQuery.value.trim() !== selectedShowName.value) {
+    clearSelection()
+  }
   if (searchTimer) globalThis.clearTimeout(searchTimer)
   const query = searchQuery.value.trim()
   if (query.length < 2) {
@@ -68,9 +76,14 @@ function handleSearchInput(): void {
 function selectShow(id: number, name: string): void {
   showId.value = id
   selectedShowName.value = name
-  searchQuery.value = ''
+  if (searchTimer) globalThis.clearTimeout(searchTimer)
+  searchQuery.value = name
   searchResults.value = []
   successMessage.value = ''
+
+  const existing = watchlistStore.getItemById(id)
+  status.value = existing?.status ?? 'planned'
+  note.value = existing?.note ?? ''
 }
 
 function selectStatus(nextStatus: WatchlistStatus): void {
@@ -95,7 +108,7 @@ const onSubmit = handleSubmit(async (values) => {
     values: {
       showId: values.showId,
       status: values.status,
-      note: '',
+      note: values.note,
     },
   })
 })
@@ -177,11 +190,20 @@ const onSubmit = handleSubmit(async (values) => {
       </button>
     </div>
 
-    <div class="entry-form__selected">
+    <div
+      v-if="showId !== undefined"
+      class="entry-form__selected"
+    >
       <span>Вибрано:</span>
       <strong>{{ selectedShowName || `Серіал #${showId}` }}</strong>
       <small>#{{ showId }}</small>
     </div>
+    <p
+      v-else
+      class="entry-form__hint"
+    >
+      Оберіть серіал зі списку пошуку або серед популярних.
+    </p>
 
     <span
       v-if="errors.showId"
@@ -241,8 +263,8 @@ const onSubmit = handleSubmit(async (values) => {
       <AppButton
         type="submit"
         label="Зберегти у список"
-        :loading="isSubmitting || watchlistStore.isPending(showId)"
-        :disabled="isSubmitting || watchlistStore.isPending(showId)"
+        :loading="isSubmitting || (showId !== undefined && watchlistStore.isPending(showId))"
+        :disabled="isSubmitting || showId === undefined || watchlistStore.isPending(showId)"
       />
       <span
         v-if="successMessage"
