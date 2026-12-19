@@ -26,6 +26,7 @@ const emit = defineEmits<{
       option-label="label"
       option-value="value"
       :disabled="disabled"
+      placeholder="Усі жанри"
       filter
       filter-placeholder="Знайти жанр"
       fluid
